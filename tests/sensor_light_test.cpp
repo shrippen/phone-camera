@@ -32,8 +32,11 @@ void timeAndGain()
 {
     const auto dark = kSensor.split(40 * 200);
     check(dark.ns == 40000000 && dark.iso == 200, "40 ms while the gain allows it");
+    const auto room = kSensor.split(2000);
+    check(room.ns == 20000000 && room.iso == 100, "20 ms");
     const auto lit = kSensor.split(1000);
     check(lit.ns == 10000000 && lit.iso == 100, "10 ms");
+    check(kSensor.split(1009).iso == 101, "the gain is rounded");
     const auto sun = kSensor.split(55);
     check(sun.ns == 1000000 && sun.iso == 55, "shorter only at the least gain");
 }
@@ -49,7 +52,8 @@ void withinTheSensor()
 void thereAndBack()
 {
     const double light = kSensor.split(8000).light();
-    check(near(kSensor.split(light * std::exp2(-2) * std::exp2(2)).light(), light), "the same light");
+    const double dark = kSensor.split(light * std::exp2(-2)).light();
+    check(near(kSensor.split(dark * std::exp2(2)).light(), light), "the same light");
 }
 
 } // namespace
