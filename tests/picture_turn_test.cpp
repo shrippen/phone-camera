@@ -1,4 +1,4 @@
-// The Sucher's picture stood on its head with the phone on its side (15.12.2026).
+// A picture stood on its head with the phone on its side (15.12.2026).
 #include "picture_turn.h"
 
 #include <cstdio>
