@@ -13,8 +13,8 @@ Git submodule at a commit; a change reaches an app only when the app raises that
 - Knows no app: no texts, no folders, no names of an app's pages.
 - One file per system (`_android`, `_qt`), chosen by CMake. A `#ifdef Q_OS_ANDROID` before the first
   Qt header once built the desktop half for Android without a word.
-- Public names (`LiveCamera`, `CameraStream`, their properties and signals) are used by the apps:
-  name in the PR what breaks.
+- The apps use what lies in `include/`, and see nothing else: name in the PR what breaks there. A
+  header moves there only when an app needs it.
 
 ## Checks
 

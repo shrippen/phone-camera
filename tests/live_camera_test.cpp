@@ -1,6 +1,7 @@
-// What a page sees of the camera (src/live_camera.h), with a camera made up in place of the
+// What a page sees of the camera (include/live_camera.h), with a camera made up in place of the
 // phone's. Runs with the build: a failure fails it.
 #include "live_camera.h"
+#include "photo_camera.h"
 
 #include <QGuiApplication>
 #include <QVideoFrameFormat>

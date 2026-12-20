@@ -14,15 +14,18 @@ qt_add_qml_module(phone_camera
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/PhoneCamera
     VERSION 1.0
     STATIC
-    SOURCES src/live_camera.h src/live_camera.cpp src/camera_flow.h src/camera_flow.cpp src/photo_camera.h src/camera_app.h
-        src/camera_hold.h src/permission.h src/permission.cpp src/question_turn.h src/picture_turn.h
-        src/picture_limit.h src/picture_size.h src/screen.h src/sensor_light.h)
-target_include_directories(phone_camera PUBLIC src)
+    SOURCES include/live_camera.h include/camera_flow.h include/camera_app.h include/permission.h
+        include/picture_size.h include/screen.h include/sensor_light.h
+        src/live_camera.cpp src/camera_flow.cpp src/permission.cpp src/screen.cpp src/camera_hold.h
+        src/photo_camera.h src/picture_limit.h src/picture_turn.h src/question_turn.h)
+# An app sees only `include`; what lies in `src` may change without a word to it.
+target_include_directories(phone_camera PUBLIC include PRIVATE src)
 target_link_libraries(phone_camera PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Multimedia)
 
 if(ANDROID)
-    target_sources(phone_camera PRIVATE src/photo_camera_android.cpp src/camera_app_android.cpp src/camera_stream.h src/camera_stream.cpp
-        src/camera_thread.h src/android_camera.h src/android_camera.cpp src/lent_picture.h src/lent_picture.cpp
+    target_sources(phone_camera PRIVATE src/photo_camera_android.cpp src/camera_app_android.cpp
+        include/camera_stream.h src/camera_stream.cpp include/android_camera.h src/android_camera.cpp
+        src/camera_thread.h src/lent_picture.h src/lent_picture.cpp
         src/picture_layout.h src/picture_layout.cpp)
     target_link_libraries(phone_camera PUBLIC camera2ndk mediandk)
     return()
@@ -37,7 +40,7 @@ if(NOT PHONE_CAMERA_TESTS)
 endif()
 function(camera_test name)
     add_executable(${name} tests/${name}.cpp ${ARGN})
-    target_include_directories(${name} PRIVATE src)
+    target_include_directories(${name} PRIVATE include src)
     target_link_libraries(${name} PRIVATE Qt6::Multimedia)
     add_custom_command(TARGET ${name} POST_BUILD COMMAND ${name})
 endfunction()

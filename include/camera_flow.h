@@ -38,7 +38,7 @@ public:
         std::function<void(Fault)> tell;
     };
     // Where the app is; a test says it itself.
-    using Where = std::function<CameraHold::Place()>;
+    using Where = std::function<CameraApp::Place()>;
 
     explicit CameraFlow(Steps steps, Where where = &CameraApp::place);
 

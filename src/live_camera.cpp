@@ -1,5 +1,6 @@
 #include "live_camera.h"
 
+#include "photo_camera.h"
 #include "screen.h"
 
 #include <utility>
@@ -28,6 +29,11 @@ LiveCamera::Error errorOf(CameraFlow::Fault fault)
 }
 
 } // namespace
+
+LiveCamera::LiveCamera(QObject *parent)
+    : LiveCamera(parent, &PhotoCamera::make)
+{
+}
 
 LiveCamera::LiveCamera(QObject *parent, Make make)
     : QObject(parent)

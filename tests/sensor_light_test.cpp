@@ -1,4 +1,4 @@
-// An amount of light as time and gain of the sensor (src/sensor_light.h). Runs with the build: a
+// An amount of light as time and gain of the sensor (include/sensor_light.h). Runs with the build: a
 // failure fails it.
 #include "sensor_light.h"
 

@@ -51,20 +51,29 @@ Android: API 28 or later (tried on Android 13), and in the manifest
 
 ## Parts
 
+For an app, in `include/`:
+
 | File | Its one task |
 |---|---|
 | `live_camera.h` | The camera of a page (above). |
 | `camera_flow.h` | Asks, opens, lets go and starts anew, for `LiveCamera` and for an app's camera of its own kind. |
-| `photo_camera.h` | Pictures and photos of the main back camera; one file per kind (`_android`, `_qt`). |
 | `camera_stream.h` | Android: any camera with a request of the app's own (exposure, zoom, tone curve). |
+| `android_camera.h`, `sensor_light.h` | Reading what a camera can; a fixed exposure as time and gain. |
+| `picture_size.h`, `screen.h` | Which size is asked for, and how far a picture is turned for the person. |
+| `permission.h` | Android's question, also where Qt shows none. |
+| `camera_app.h` | Where the system says the app is; keeps the screen on. |
+
+Inside, in `src/`; an app does not see them:
+
+| File | Its one task |
+|---|---|
+| `photo_camera.h` | Pictures and photos of the main back camera; one file per kind (`_android`, `_qt`). |
+| `camera_hold.h` | The rule when the camera runs. |
 | `camera_thread.h` | Hands orders to the system one after the other, so no page waits. |
 | `lent_picture.h` | Shows a picture from the camera's own memory, without a copy. |
-| `android_camera.h`, `sensor_light.h` | Reading what a camera can; a fixed exposure as time and gain. |
-| `camera_hold.h`, `camera_app.h` | When the camera runs, from where the system says the app is; one file per kind like `photo_camera.h`. |
 | `picture_layout.h` | Android: how the camera laid a picture out, and a copy of it. |
 | `picture_limit.h` | How many pictures are out at once. |
-| `permission.h`, `question_turn.h` | Android's question, also where Qt shows none. |
-| `picture_size.h`, `picture_turn.h`, `screen.h` | Which size, and how far it is turned. |
+| `picture_turn.h`, `question_turn.h` | The turn as plain arithmetic; when Android's question is over. |
 
 Building it on the desktop runs its tests: `cmake -S . -B build && cmake --build build`.
 
