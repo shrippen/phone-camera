@@ -38,7 +38,7 @@ Inside, in `src/`; an app does not see them:
 | `picture_turn.h`, `question_turn.h` | The turn of a picture as arithmetic; when Android's question is over. |
 | `*.cpp` beside a header of `include/` | That header's code. |
 
-`tests/` holds one test per block of row 1 and per block above that runs without a phone;
+`tests/` holds one test per block of row 1, and for CameraFlow and LiveCamera;
 `CMakeLists.txt` chooses the files of a system and runs the tests with every desktop build of
 the library itself.
 
@@ -60,9 +60,9 @@ the library itself.
 - A header in `include/` names nothing of `src/`, not even for a test.
 - Nothing in here knows an app: no texts, no folders, no names of an app's pages. Faults leave
   as an enum.
-- Only row 2 talks to the system (camera2, JNI, Qt's camera classes), and `photo_camera_qt.cpp`,
-  which is the desktop's camera. Qt's picture types (`QVideoFrame`, `QVideoSink`) may be used in
-  every row.
+- Only row 2 talks to the system (camera2, JNI, `QCamera`, `QMediaDevices`, `QImageCapture`,
+  `QMediaCaptureSession`), and `photo_camera_qt.cpp`, which is the desktop's camera. Qt's
+  picture types (`QVideoFrame`, `QVideoSink`) may be used in every row.
 - Row 1 needs no device: plain numbers or plain Qt. A decision that can be made without a
   phone lives there, with a test, not in a file only Android builds.
 - A difference between systems is two files (`_android`, `_qt`) chosen by CMake, never a
@@ -71,7 +71,8 @@ the library itself.
   owner, a camera sends through what the flow hands it. What a camera sends on its own threads
   reaches a page only that way.
 - On Android, opening, closing, changing and shooting go through CameraThread; the page's thread
-  never waits for camera2. On the desktop Qt's camera works on its own threads.
+  never waits for camera2. On the desktop the page's thread opens, closes and shoots through Qt's
+  camera directly.
 
 ## Where new things go
 
