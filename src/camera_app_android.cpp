@@ -1,11 +1,13 @@
 #include "camera_app.h"
 
+#include "camera_hold.h"
+
 #include <QCoreApplication>
 #include <QJniObject>
 
 namespace PhoneCamera::CameraApp {
 
-CameraHold::Place place()
+Place place()
 {
     const QJniObject info("android/app/ActivityManager$RunningAppProcessInfo");
     QJniObject::callStaticMethod<void>("android/app/ActivityManager", "getMyMemoryState",

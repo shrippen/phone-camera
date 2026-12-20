@@ -1,17 +1,19 @@
 #pragma once
 
 #include "camera_flow.h"
-#include "photo_camera.h"
 
 #include <QObject>
 #include <QPointer>
 #include <QTimer>
 #include <QVideoSink>
+#include <QVideoFrame>
 #include <QtQml/qqmlregistration.h>
 #include <functional>
 #include <memory>
 
 namespace PhoneCamera {
+
+class PhotoCamera;
 
 // The main back camera for a page: its picture, upright however the phone is held, and photos.
 // It asks for the permission, on Android lets go of the camera while the app is out of sight, takes
@@ -41,10 +43,11 @@ public:
     enum Error { NoError, Denied, Missing, Failed };
     Q_ENUM(Error)
 
-    // Where its camera comes from; a test gives its own.
+    // Where its camera comes from; a test of this library gives its own.
     using Make = std::function<std::unique_ptr<PhotoCamera>()>;
 
-    explicit LiveCamera(QObject *parent = nullptr, Make make = &PhotoCamera::make);
+    explicit LiveCamera(QObject *parent = nullptr);
+    LiveCamera(QObject *parent, Make make);
     ~LiveCamera() override;
 
     // The page wants the camera. Set again after an error it tries anew.

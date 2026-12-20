@@ -1,8 +1,8 @@
 #include "camera_stream.h"
 
-#include "android_camera.h"
 #include "camera_thread.h"
 #include "lent_picture.h"
+#include "picture_layout.h"
 #include "picture_limit.h"
 
 #include <QElapsedTimer>
@@ -30,6 +30,22 @@ bool did(const char *step, int status, const char *of = "")
     }
     qWarning().noquote() << "camera:failed" << step << of << status;
     return false;
+}
+
+// Where a picture's bytes lie; nothing if it cannot be read.
+std::optional<PictureLayout::Raw> raw(const AImage *image)
+{
+    PictureLayout::Raw found;
+    for (int i = 0; i < int(found.planes.size()); ++i) {
+        PictureLayout::Plane &plane = found.planes[i];
+        const bool read = AImage_getPlaneData(image, i, &plane.bytes, &plane.size) == AMEDIA_OK
+            && AImage_getPlaneRowStride(image, i, &plane.row) == AMEDIA_OK
+            && AImage_getPlanePixelStride(image, i, &plane.step) == AMEDIA_OK;
+        if (!read) {
+            return {};
+        }
+    }
+    return found;
 }
 
 // Who hears of a camera's events. They come on the system's threads, also just after it was told
@@ -132,13 +148,13 @@ private:
     {
         int64_t time = 0;
         const bool timed = AImage_getTimestamp(image, &time) == AMEDIA_OK;
-        const std::optional<PictureLayout::Raw> raw = AndroidCamera::raw(image);
-        if (!timed || !raw) {
+        const std::optional<PictureLayout::Raw> found = raw(image);
+        if (!timed || !found) {
             AImage_delete(image);
             return;
         }
 
-        const PictureLayout::Planes planes = PictureLayout::planes(*raw, m_size);
+        const PictureLayout::Planes planes = PictureLayout::planes(*found, m_size);
         if (planes.direct() && m_lent.take()) {
             events.picture(time, LentPicture::frame(planes.format, planes.data, [self = shared_from_this(), image] {
                 AImage_delete(image);

@@ -38,7 +38,7 @@ public:
         std::function<void(Fault)> tell;
     };
     // Where the app is; a test says it itself.
-    using Where = std::function<CameraHold::Place()>;
+    using Where = std::function<CameraApp::Place()>;
 
     explicit CameraFlow(Steps steps, Where where = &CameraApp::place);
 
@@ -57,7 +57,7 @@ public:
     // What a camera calls on its thread: `take` gets it on this one, unless another camera was
     // opened since or this one closed.
     enum class What {
-        // It works. Past a few waiting they are dropped (CameraHold::MostWaiting).
+        // It works. Past a few waiting they are dropped.
         Picture,
         // Comes with each picture, and is dropped like one.
         Detail,

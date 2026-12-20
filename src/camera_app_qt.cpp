@@ -2,9 +2,9 @@
 
 namespace PhoneCamera::CameraApp {
 
-CameraHold::Place place()
+Place place()
 {
-    return CameraHold::Place::Front;
+    return Place::Front;
 }
 
 void keep(Display) { }

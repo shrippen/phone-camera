@@ -73,6 +73,8 @@ Aufwand: mittel. Risiko: mittel, weil es heute keinen Test gibt; danach einmal a
 Beleg: `src/android_camera.cpp:16-30`, `87-136`, `138-158`; `CMakeLists.txt:23-28`; `agent.md:23-24`.
 
 ### 6. Es ist nicht erkennbar, was Apps benutzen dürfen und was intern ist
+Behoben: #9
+
 `agent.md` nennt `LiveCamera` und `CameraStream` als das, worauf Apps bauen. Tatsächlich stehen den Apps alle 14 Schnittstellen-Dateien offen, und Companion bindet neun davon direkt ein. Wer eine scheinbar interne Datei ändert, kann eine App brechen, ohne dass etwas hier darauf hinweist.
 
 Vorschlag: die von Apps benutzten Dateien in einen eigenen Ordner legen, nur diesen freigeben und `agent.md` angleichen. Am besten nach den Funden 3 und 4, denn dann sind es weniger.

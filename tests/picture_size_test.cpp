@@ -1,4 +1,4 @@
-// Which of a camera's sizes is asked for (src/picture_size.h). Runs with the build: a failure fails it.
+// Which of a camera's sizes is asked for (include/picture_size.h). Runs with the build: a failure fails it.
 #include "picture_size.h"
 
 #include <cstdio>

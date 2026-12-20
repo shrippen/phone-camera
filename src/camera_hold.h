@@ -1,5 +1,7 @@
 #pragma once
 
+#include "camera_app.h"
+
 namespace PhoneCamera {
 
 // When an app's camera runs. On Android Qt stops its event loop before the app hears
@@ -14,7 +16,7 @@ namespace PhoneCamera {
 class CameraHold
 {
 public:
-    enum class Place { Front, Away };
+    using Place = CameraApp::Place;
     enum class Wish { Camera, None };
     enum class Device { Open, Closed };
     enum class Act { None, Start, Stop };

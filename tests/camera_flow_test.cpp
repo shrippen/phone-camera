@@ -1,6 +1,7 @@
-// When a page's camera is opened, let go and started anew (src/camera_flow.h), with a camera made up
+// When a page's camera is opened, let go and started anew (include/camera_flow.h), with a camera made up
 // and an app that is where the test says. Runs with the build: a failure fails it.
 #include "camera_flow.h"
+#include "camera_hold.h"
 
 #include <QGuiApplication>
 #include <cstdio>

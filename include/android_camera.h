@@ -1,13 +1,11 @@
 #pragma once
 
-#include "picture_layout.h"
 #include "sensor_light.h"
 
 #include <QSize>
 #include <camera/NdkCameraMetadata.h>
 #include <camera/NdkCaptureRequest.h>
 #include <media/NdkImage.h>
-#include <optional>
 #include <vector>
 
 namespace PhoneCamera {
@@ -29,9 +27,6 @@ bool sensorLight(const ACameraMetadata *facts, SensorLight *sensor);
 
 // Asks for an exposure of ours in place of the automatic one.
 void setLight(ACaptureRequest *request, const SensorLight::Split &split);
-
-// Where a picture's bytes lie (picture_layout.h); nothing if it cannot be read.
-std::optional<PictureLayout::Raw> raw(const AImage *image);
 
 } // namespace AndroidCamera
 

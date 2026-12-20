@@ -1,5 +1,6 @@
 #include "camera_flow.h"
 
+#include "camera_hold.h"
 #include "permission.h"
 #include "picture_limit.h"
 

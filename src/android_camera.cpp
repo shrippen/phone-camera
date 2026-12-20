@@ -66,21 +66,6 @@ std::vector<QSize> sizes(const ACameraMetadata *facts, int32_t format)
     return found;
 }
 
-std::optional<PictureLayout::Raw> raw(const AImage *image)
-{
-    PictureLayout::Raw found;
-    for (int i = 0; i < int(found.planes.size()); ++i) {
-        PictureLayout::Plane &plane = found.planes[i];
-        const bool read = AImage_getPlaneData(image, i, &plane.bytes, &plane.size) == AMEDIA_OK
-            && AImage_getPlaneRowStride(image, i, &plane.row) == AMEDIA_OK
-            && AImage_getPlanePixelStride(image, i, &plane.step) == AMEDIA_OK;
-        if (!read) {
-            return {};
-        }
-    }
-    return found;
-}
-
 } // namespace AndroidCamera
 
 } // namespace PhoneCamera
