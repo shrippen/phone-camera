@@ -19,6 +19,18 @@ namespace {
 constexpr int kPictures = LentPicture::Most + 2;
 constexpr int kPhotos = 2;
 
+// Whether the system did a step. If not, the log says which and Android's number for why: the app
+// only hears that the camera is lost.
+static_assert(int(ACAMERA_OK) == 0 && int(AMEDIA_OK) == 0);
+bool did(const char *step, int status)
+{
+    if (status == 0) {
+        return true;
+    }
+    qWarning().noquote() << "camera:failed" << step << status;
+    return false;
+}
+
 // Who hears of a camera's events. They come on the system's threads, also just after it was told
 // to stop: shutting waits for the one being told and lets none in after it.
 class Door
@@ -78,14 +90,15 @@ public:
     {
         const bool photo = m_kind == Kind::Photo;
         const int32_t format = photo ? AIMAGE_FORMAT_JPEG : AIMAGE_FORMAT_YUV_420_888;
-        if (AImageReader_new(m_size.width(), m_size.height(), format, photo ? kPhotos : kPictures, &m_reader) != AMEDIA_OK) {
+        const int kept = photo ? kPhotos : kPictures;
+        if (!did("reader", AImageReader_new(m_size.width(), m_size.height(), format, kept, &m_reader))) {
             m_reader = nullptr;
             return nullptr;
         }
         m_listener = {this, [](void *self, AImageReader *) { static_cast<Reader *>(self)->onImage(); }};
         ANativeWindow *window = nullptr;
-        const bool made = AImageReader_setImageListener(m_reader, &m_listener) == AMEDIA_OK
-            && AImageReader_getWindow(m_reader, &window) == AMEDIA_OK;
+        const bool made = did("listener", AImageReader_setImageListener(m_reader, &m_listener))
+            && did("window", AImageReader_getWindow(m_reader, &window));
         return made ? window : nullptr;
     }
 
@@ -198,10 +211,10 @@ struct CameraStream::Run {
 
     bool open(const char *id, Sizes sizes, const Prepare &prepare)
     {
-        deviceEvents = {this, [](void *self, ACameraDevice *) { tellLost(self); },
-                        [](void *self, ACameraDevice *, int) { tellLost(self); }};
-        if (ACameraManager_openCamera(manager.get(), id, &deviceEvents, &device) != ACAMERA_OK
-            || ACaptureSessionOutputContainer_create(&outputs) != ACAMERA_OK) {
+        deviceEvents = {this, [](void *self, ACameraDevice *) { tellLost(self, "disconnected", ACAMERA_ERROR_CAMERA_DISCONNECTED); },
+                        [](void *self, ACameraDevice *, int why) { tellLost(self, "device", why); }};
+        if (!did("open", ACameraManager_openCamera(manager.get(), id, &deviceEvents, &device))
+            || !did("outputs", ACaptureSessionOutputContainer_create(&outputs))) {
             return false;
         }
         if (!connect(pictures, Reader::Kind::Picture, sizes.picture)) {
@@ -213,7 +226,8 @@ struct CameraStream::Run {
         return start(prepare) && repeat();
     }
 
-    static void tellLost(void *self) { static_cast<Run *>(self)->check(false); }
+    // `why` of the device's error is its own ERROR_CAMERA_*, not a camera_status_t.
+    static void tellLost(void *self, const char *what, int why) { static_cast<Run *>(self)->check(did(what, why)); }
 
     void check(bool done)
     {
@@ -226,15 +240,15 @@ struct CameraStream::Run {
     {
         to.reader = std::make_shared<Reader>(door, kind, size);
         ANativeWindow *window = to.reader->window();
-        return window && ACaptureSessionOutput_create(window, &to.output) == ACAMERA_OK
-            && ACaptureSessionOutputContainer_add(outputs, to.output) == ACAMERA_OK
-            && ACameraOutputTarget_create(window, &to.target) == ACAMERA_OK;
+        return window && did("output", ACaptureSessionOutput_create(window, &to.output))
+            && did("add output", ACaptureSessionOutputContainer_add(outputs, to.output))
+            && did("target", ACameraOutputTarget_create(window, &to.target));
     }
 
     bool start(const Prepare &prepare)
     {
-        const bool made = ACameraDevice_createCaptureRequest(device, TEMPLATE_PREVIEW, &request) == ACAMERA_OK
-            && ACaptureRequest_addTarget(request, pictures.target) == ACAMERA_OK;
+        const bool made = did("request", ACameraDevice_createCaptureRequest(device, TEMPLATE_PREVIEW, &request))
+            && did("add target", ACaptureRequest_addTarget(request, pictures.target));
         if (!made) {
             return false;
         }
@@ -242,7 +256,7 @@ struct CameraStream::Run {
 
         const auto nothing = [](void *, ACameraCaptureSession *) {};
         sessionEvents = {this, nothing, nothing, nothing};
-        return ACameraDevice_createCaptureSession(device, outputs, &sessionEvents, &session) == ACAMERA_OK;
+        return did("session", ACameraDevice_createCaptureSession(device, outputs, &sessionEvents, &session));
     }
 
     bool repeat()
@@ -252,19 +266,19 @@ struct CameraStream::Run {
         events.onCaptureCompleted = [](void *self, ACameraCaptureSession *, ACaptureRequest *, const ACameraMetadata *result) {
             static_cast<Run *>(self)->door->in([result](Events &to) { to.result(result); });
         };
-        return ACameraCaptureSession_setRepeatingRequest(session, &events, 1, &request, nullptr) == ACAMERA_OK;
+        return did("repeat", ACameraCaptureSession_setRepeatingRequest(session, &events, 1, &request, nullptr));
     }
 
     bool shoot(int turn)
     {
         ACaptureRequest *still = nullptr;
-        if (!photos.target || ACameraDevice_createCaptureRequest(device, TEMPLATE_STILL_CAPTURE, &still) != ACAMERA_OK) {
+        if (!photos.target || !did("photo request", ACameraDevice_createCaptureRequest(device, TEMPLATE_STILL_CAPTURE, &still))) {
             return false;
         }
         const int32_t degrees = turn;
-        const bool asked = ACaptureRequest_addTarget(still, photos.target) == ACAMERA_OK
-            && ACaptureRequest_setEntry_i32(still, ACAMERA_JPEG_ORIENTATION, 1, &degrees) == ACAMERA_OK
-            && ACameraCaptureSession_capture(session, nullptr, 1, &still, nullptr) == ACAMERA_OK;
+        const bool asked = did("photo target", ACaptureRequest_addTarget(still, photos.target))
+            && did("photo turn", ACaptureRequest_setEntry_i32(still, ACAMERA_JPEG_ORIENTATION, 1, &degrees))
+            && did("photo", ACameraCaptureSession_capture(session, nullptr, 1, &still, nullptr));
         ACaptureRequest_free(still);
         return asked;
     }
@@ -296,13 +310,13 @@ CameraStream::~CameraStream()
 void CameraStream::look(const std::function<Search(const char *, const ACameraMetadata *)> &see) const
 {
     ACameraIdList *ids = nullptr;
-    if (ACameraManager_getCameraIdList(m_manager.get(), &ids) != ACAMERA_OK) {
+    if (!did("list", ACameraManager_getCameraIdList(m_manager.get(), &ids))) {
         return;
     }
     Search search = Search::GoOn;
     for (int i = 0; i < ids->numCameras && search == Search::GoOn; ++i) {
         ACameraMetadata *facts = nullptr;
-        if (ACameraManager_getCameraCharacteristics(m_manager.get(), ids->cameraIds[i], &facts) != ACAMERA_OK) {
+        if (!did("facts", ACameraManager_getCameraCharacteristics(m_manager.get(), ids->cameraIds[i], &facts))) {
             continue;
         }
         search = see(ids->cameraIds[i], facts);
@@ -318,8 +332,11 @@ void CameraStream::open(const char *id, Sizes sizes, Events events, Prepare prep
     CameraThread::instance().run([run = m_run, id = std::string(id), sizes, prepare = std::move(prepare)] {
         QElapsedTimer clock;
         clock.start();
-        run->check(run->open(id.c_str(), sizes, prepare));
-        qInfo().noquote() << "timing camera:opened" << clock.elapsed();
+        const bool opened = run->open(id.c_str(), sizes, prepare);
+        if (opened) {
+            qInfo().noquote() << "timing camera:opened" << clock.elapsed();
+        }
+        run->check(opened);
     });
 }
 
