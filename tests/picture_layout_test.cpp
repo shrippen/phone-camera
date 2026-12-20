@@ -119,6 +119,13 @@ void checkLayout(const char *how, int step, int offset, QVideoFrameFormat::Pixel
     if (planes.direct()) {
         check(coloursFit(kind, planes.data.data, planes.data.bytesPerLine), how, "its colours");
     }
+    check(planes.format.colorSpace() == QVideoFrameFormat::ColorSpace_BT601
+              && planes.format.colorRange() == QVideoFrameFormat::ColorRange_Full, how, "what its numbers mean");
+    if (planes.data.planeCount == 3) {
+        const auto &planesOf = memory.raw.planes;
+        check(planes.data.dataSize[1] == planesOf[1].size && planes.data.dataSize[2] == planesOf[2].size, how,
+              "each colour is whole");
+    }
     if (planes.data.planeCount == 2) {
         const int last = (kSize.height() / 2 - 1) * memory.colourRow + kSize.width();
         check(planes.data.dataSize[1] == last, how, "the last pair is whole");
