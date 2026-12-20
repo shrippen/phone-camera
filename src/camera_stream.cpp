@@ -20,14 +20,14 @@ constexpr int kPictures = LentPicture::Most + 2;
 constexpr int kPhotos = 2;
 
 // Whether the system did a step. If not, the log says which and Android's number for why: the app
-// only hears that the camera is lost.
+// hears at most that the camera is lost or that there is none.
 static_assert(int(ACAMERA_OK) == 0 && int(AMEDIA_OK) == 0);
-bool did(const char *step, int status)
+bool did(const char *step, int status, const char *of = "")
 {
     if (status == 0) {
         return true;
     }
-    qWarning().noquote() << "camera:failed" << step << status;
+    qWarning().noquote() << "camera:failed" << step << of << status;
     return false;
 }
 
@@ -69,6 +69,8 @@ class Reader : public std::enable_shared_from_this<Reader>
 {
 public:
     enum class Kind { Picture, Photo };
+    // For the log.
+    static const char *nameOf(Kind kind) { return kind == Kind::Photo ? "of photos" : "of pictures"; }
 
     Reader(std::shared_ptr<Door> door, Kind kind, QSize size)
         : m_door(std::move(door))
@@ -91,14 +93,14 @@ public:
         const bool photo = m_kind == Kind::Photo;
         const int32_t format = photo ? AIMAGE_FORMAT_JPEG : AIMAGE_FORMAT_YUV_420_888;
         const int kept = photo ? kPhotos : kPictures;
-        if (!did("reader", AImageReader_new(m_size.width(), m_size.height(), format, kept, &m_reader))) {
+        if (!did("reader", AImageReader_new(m_size.width(), m_size.height(), format, kept, &m_reader), nameOf(m_kind))) {
             m_reader = nullptr;
             return nullptr;
         }
         m_listener = {this, [](void *self, AImageReader *) { static_cast<Reader *>(self)->onImage(); }};
         ANativeWindow *window = nullptr;
-        const bool made = did("listener", AImageReader_setImageListener(m_reader, &m_listener))
-            && did("window", AImageReader_getWindow(m_reader, &window));
+        const bool made = did("listener", AImageReader_setImageListener(m_reader, &m_listener), nameOf(m_kind))
+            && did("window", AImageReader_getWindow(m_reader, &window), nameOf(m_kind));
         return made ? window : nullptr;
     }
 
@@ -109,7 +111,12 @@ private:
             // Of the pictures only the latest; that would drop a photo.
             const auto acquire = m_kind == Kind::Photo ? AImageReader_acquireNextImage : AImageReader_acquireLatestImage;
             AImage *image = nullptr;
-            if (acquire(m_reader, &image) != AMEDIA_OK || !image) {
+            const int acquired = acquire(m_reader, &image);
+            if (acquired != AMEDIA_OK || !image) {
+                // The next picture comes by itself, another photo does not.
+                if (m_kind == Kind::Photo) {
+                    did("photo image", acquired);
+                }
                 return;
             }
             if (m_kind == Kind::Photo) {
@@ -144,7 +151,7 @@ private:
     {
         uint8_t *bytes = nullptr;
         int count = 0;
-        if (AImage_getPlaneData(image, 0, &bytes, &count) == AMEDIA_OK) {
+        if (did("photo bytes", AImage_getPlaneData(image, 0, &bytes, &count))) {
             events.photo(QByteArray(reinterpret_cast<const char *>(bytes), count));
         }
         AImage_delete(image);
@@ -240,9 +247,9 @@ struct CameraStream::Run {
     {
         to.reader = std::make_shared<Reader>(door, kind, size);
         ANativeWindow *window = to.reader->window();
-        return window && did("output", ACaptureSessionOutput_create(window, &to.output))
-            && did("add output", ACaptureSessionOutputContainer_add(outputs, to.output))
-            && did("target", ACameraOutputTarget_create(window, &to.target));
+        return window && did("output", ACaptureSessionOutput_create(window, &to.output), Reader::nameOf(kind))
+            && did("add output", ACaptureSessionOutputContainer_add(outputs, to.output), Reader::nameOf(kind))
+            && did("target", ACameraOutputTarget_create(window, &to.target), Reader::nameOf(kind));
     }
 
     bool start(const Prepare &prepare)
@@ -276,9 +283,14 @@ struct CameraStream::Run {
             return false;
         }
         const int32_t degrees = turn;
+        // Taken on and not done; the photo then never comes.
+        ACameraCaptureSession_captureCallbacks events{};
+        events.onCaptureFailed = [](void *, ACameraCaptureSession *, ACaptureRequest *, ACameraCaptureFailure *failure) {
+            did("photo capture", failure->reason);
+        };
         const bool asked = did("photo target", ACaptureRequest_addTarget(still, photos.target))
             && did("photo turn", ACaptureRequest_setEntry_i32(still, ACAMERA_JPEG_ORIENTATION, 1, &degrees))
-            && did("photo", ACameraCaptureSession_capture(session, nullptr, 1, &still, nullptr));
+            && did("photo", ACameraCaptureSession_capture(session, &events, 1, &still, nullptr));
         ACaptureRequest_free(still);
         return asked;
     }
