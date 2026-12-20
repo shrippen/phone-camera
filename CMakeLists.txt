@@ -48,5 +48,6 @@ camera_test(picture_limit_test)                         # how many pictures are 
 camera_test(picture_size_test)                          # which size is asked for
 camera_test(picture_turn_test)                          # how far a picture is turned for the person
 camera_test(question_turn_test)                         # when Android's question is over
+camera_test(sensor_light_test)                          # a fixed exposure as time and gain
 camera_test(live_camera_test)                           # all of it together, with a camera made up
 target_link_libraries(live_camera_test PRIVATE phone_camera)
