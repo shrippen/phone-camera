@@ -25,6 +25,8 @@ Aufwand: klein. Risiko: keines, nur Text.
 Beleg: `agent.md:9-10`; `tests/camera_hold_test.cpp:2`, `tests/camera_thread_test.cpp:2`, `tests/lent_picture_test.cpp:2`, `tests/question_turn_test.cpp:2`; Gegenprobe: `klappe-companion/.gitmodules:1-3`, `klappe-companion/app/CMakeLists.txt:46`.
 
 ### 2. Geht die Kamera nicht auf, steht nirgends, warum
+Behoben: #5
+
 Beim Öffnen und Auslösen gibt es rund ein Dutzend Schritte, an denen Android ablehnen kann. Alle enden in derselben Meldung „Kamera verloren“, ohne den Schritt und ohne Androids Fehlernummer. Das Protokoll schreibt danach sogar „opened“ (geöffnet), auch wenn es misslang. Die Desktop-Hälfte verwirft den Fehlertext von Qt ebenso. Das verteuert jede Fehlersuche auf einem fremden Telefon, und laut `REVIEW.md` ist das stumme Versagen hier der typische Fehler.
 
 Vorschlag: an der Stelle, an der ein Schritt scheitert, eine Protokollzeile mit Schritt und Fehlernummer schreiben. Die Meldung an die App bleibt, wie sie ist.
