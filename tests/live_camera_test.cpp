@@ -123,6 +123,31 @@ void testLost()
     check(page.camera.ready() && page.camera.error() == LiveCamera::NoError, "asked for again it tries anew");
 }
 
+// Back in front, one that failed is tried again without a word from the page.
+void testBack()
+{
+    Page page;
+    page.camera.setActive(true);
+    settle();
+    page.lose();
+    check(page.camera.error() == LiveCamera::Failed && page.phone.opened == 1, "it never sent a picture");
+
+    Q_EMIT qGuiApp->applicationStateChanged(Qt::ApplicationActive);
+    settle();
+    check(page.camera.error() == LiveCamera::NoError && page.phone.opened == 2, "back in front it is tried again");
+}
+
+// Who reads the pictures may stop the camera at one (a QR code found).
+void testStopAtPicture()
+{
+    Page page;
+    QVideoSink sink;
+    page.camera.setVideoSink(&sink);
+    QObject::connect(&sink, &QVideoSink::videoFrameChanged, [&page] { page.camera.setActive(false); });
+    page.start();
+    check(!page.camera.ready() && page.phone.open == 0, "stopped at a picture it is not ready");
+}
+
 // What a camera still sends after it was let go belongs to nobody.
 void testLate()
 {
@@ -153,6 +178,8 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     testPhoto();
     testLost();
+    testBack();
+    testStopAtPicture();
     testLate();
     testNone();
 

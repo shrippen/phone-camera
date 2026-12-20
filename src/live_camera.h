@@ -14,8 +14,8 @@
 namespace PhoneCamera {
 
 // The main back camera for a page: its picture, upright however the phone is held, and photos.
-// It asks for the permission, lets go of the camera while the app is out of sight, takes it back
-// after, and starts anew when another app had it. A page needs no more than this:
+// It asks for the permission, on Android lets go of the camera while the app is out of sight, takes
+// it back after, and starts anew when another app had it. A page needs no more than this:
 //
 //   LiveCamera {
 //       id: camera
@@ -54,7 +54,7 @@ public:
     bool ready() const;
     // A photo is on its way; until it is here or lost there is no other.
     bool photoWaiting() const;
-    // The least height of a photo; from the next start on.
+    // The least height of a photo (Android); from the next start on.
     int photoRows() const;
     void setPhotoRows(int rows);
     Error error() const;

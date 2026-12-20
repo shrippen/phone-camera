@@ -1,13 +1,9 @@
 #include "camera_app.h"
 
-#ifdef Q_OS_ANDROID
 #include <QCoreApplication>
 #include <QJniObject>
-#endif
 
 namespace PhoneCamera::CameraApp {
-
-#ifdef Q_OS_ANDROID
 
 CameraHold::Place place()
 {
@@ -29,16 +25,5 @@ void keep(Display display)
         }
     });
 }
-
-#else
-
-CameraHold::Place place()
-{
-    return CameraHold::Place::Front;
-}
-
-void keep(Display) { }
-
-#endif
 
 } // namespace PhoneCamera::CameraApp

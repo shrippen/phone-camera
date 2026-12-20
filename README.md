@@ -21,8 +21,8 @@ Button { enabled: camera.ready && !camera.photoWaiting; onClicked: camera.takePh
 Label { visible: camera.error === LiveCamera.Denied; text: qsTr("The camera is not allowed.") }
 ```
 
-`LiveCamera` asks for the permission, shows the picture upright, lets go of the camera while the
-app is out of sight and takes it back after. Who reads the pictures (a QR code) connects to the
+`LiveCamera` asks for the permission and shows the picture upright. On Android it lets go of the
+camera while the app is out of sight and takes it back after; elsewhere the app sets `active`. Who reads the pictures (a QR code) connects to the
 sink's `videoFrameChanged`. Errors are an enum; the texts are the app's.
 
 ## Taking it in
@@ -49,7 +49,7 @@ Android: API 29 or later, and in the manifest
 | `camera_thread.h` | Hands orders to the system one after the other, so no page waits. |
 | `lent_picture.h` | Shows a picture from the camera's own memory, without a copy. |
 | `android_camera.h`, `sensor_light.h` | Reading what a camera can; a fixed exposure as time and gain. |
-| `camera_hold.h`, `camera_app.h` | When the camera runs, from where the system says the app is. |
+| `camera_hold.h`, `camera_app.h` | When the camera runs, from where the system says the app is; one file per kind like `photo_camera.h`. |
 | `permission.h`, `question_turn.h` | Android's question, also where Qt shows none. |
 | `picture_size.h`, `picture_turn.h`, `screen.h` | Which size, and how far it is turned. |
 

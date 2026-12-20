@@ -92,9 +92,4 @@ std::unique_ptr<PhotoCamera> PhotoCamera::make()
     return std::make_unique<QtPhoto>();
 }
 
-bool PhotoCamera::available()
-{
-    return !mainCamera().isNull();
-}
-
 } // namespace PhoneCamera

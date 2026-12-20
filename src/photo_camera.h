@@ -24,15 +24,13 @@ public:
         // The system took the camera, or it does not start or takes no photo.
         std::function<void()> lost;
     };
-    // The least heights wanted, if the camera has them.
+    // The least heights wanted, if the camera has them; Qt Multimedia chooses for itself.
     struct Rows {
         int picture = 0;
         int photo = 0;
     };
 
     static std::unique_ptr<PhotoCamera> make();
-    // A camera to use.
-    static bool available();
     virtual ~PhotoCamera() = default;
 
     // False without a camera. Nothing more comes once this object is gone.

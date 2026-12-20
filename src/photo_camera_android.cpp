@@ -75,9 +75,4 @@ std::unique_ptr<PhotoCamera> PhotoCamera::make()
     return std::make_unique<AndroidPhoto>();
 }
 
-bool PhotoCamera::available()
-{
-    return true;
-}
-
 } // namespace PhoneCamera

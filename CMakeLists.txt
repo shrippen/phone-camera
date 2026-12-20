@@ -14,20 +14,20 @@ qt_add_qml_module(phone_camera
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/PhoneCamera
     VERSION 1.0
     STATIC
-    SOURCES src/live_camera.h src/live_camera.cpp src/photo_camera.h src/camera_app.h src/camera_app.cpp
+    SOURCES src/live_camera.h src/live_camera.cpp src/photo_camera.h src/camera_app.h
         src/camera_hold.h src/permission.h src/permission.cpp src/question_turn.h src/picture_turn.h
         src/picture_size.h src/screen.h src/sensor_light.h)
 target_include_directories(phone_camera PUBLIC src)
 target_link_libraries(phone_camera PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Multimedia)
 
 if(ANDROID)
-    target_sources(phone_camera PRIVATE src/photo_camera_android.cpp src/camera_stream.h src/camera_stream.cpp
+    target_sources(phone_camera PRIVATE src/photo_camera_android.cpp src/camera_app_android.cpp src/camera_stream.h src/camera_stream.cpp
         src/camera_thread.h src/android_camera.h src/android_camera.cpp src/lent_picture.h src/lent_picture.cpp)
     target_link_libraries(phone_camera PUBLIC camera2ndk mediandk)
     return()
 endif()
 
-target_sources(phone_camera PRIVATE src/photo_camera_qt.cpp)
+target_sources(phone_camera PRIVATE src/photo_camera_qt.cpp src/camera_app_qt.cpp)
 
 # Run with every build: a failure fails it.
 function(camera_test name)

@@ -208,11 +208,12 @@ void LiveCamera::show(QVideoFrame frame)
 {
     m_turn = int(frame.rotation());
     frame.setRotation(QtVideo::Rotation(Screen::upright(m_turn)));
-    if (m_sink) {
-        m_sink->setVideoFrame(frame);
-    }
     if (!std::exchange(m_ready, true)) {
         Q_EMIT readyChanged();
+    }
+    // Last: who reads the picture may stop the camera.
+    if (m_sink) {
+        m_sink->setVideoFrame(frame);
     }
 }
 
