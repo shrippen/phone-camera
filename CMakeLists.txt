@@ -16,7 +16,7 @@ qt_add_qml_module(phone_camera
     STATIC
     SOURCES src/live_camera.h src/live_camera.cpp src/photo_camera.h src/camera_app.h
         src/camera_hold.h src/permission.h src/permission.cpp src/question_turn.h src/picture_turn.h
-        src/picture_size.h src/screen.h src/sensor_light.h)
+        src/picture_limit.h src/picture_size.h src/screen.h src/sensor_light.h)
 target_include_directories(phone_camera PUBLIC src)
 target_link_libraries(phone_camera PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Multimedia)
 
@@ -44,6 +44,7 @@ endfunction()
 camera_test(camera_hold_test)                           # when the camera runs
 camera_test(camera_thread_test)                         # orders to it hold nobody up
 camera_test(lent_picture_test src/lent_picture.cpp)     # its pictures are shown without a copy
+camera_test(picture_limit_test)                         # how many pictures are out at once
 camera_test(picture_size_test)                          # which size is asked for
 camera_test(picture_turn_test)                          # how far a picture is turned for the person
 camera_test(question_turn_test)                         # when Android's question is over

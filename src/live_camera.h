@@ -2,6 +2,7 @@
 
 #include "camera_hold.h"
 #include "photo_camera.h"
+#include "picture_limit.h"
 
 #include <QObject>
 #include <QPointer>
@@ -105,7 +106,7 @@ private:
     int m_photoRows;
     // The degrees the open camera's sensor is turned in the phone.
     int m_turn = 0;
-    CameraHold::Backlog m_backlog;
+    PictureLimit m_waitingPictures{CameraHold::MostWaiting};
     // Last: it stops its threads first.
     std::unique_ptr<PhotoCamera> m_camera;
 };
