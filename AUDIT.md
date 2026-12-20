@@ -38,6 +38,8 @@ Aufwand: klein. Risiko: gering, aber die betroffene Android-Datei hat keine Test
 Beleg: `src/camera_stream.cpp:198-231`, `233-269`, `217-222`, `320-321`, `343`, `353`; `src/photo_camera_qt.cpp:50-55`.
 
 ### 3. Die Regeln für die Belichtung liegen hier, ihre Tests in Companion
+Behoben: #6
+
 Eine Datei enthält drei Bausteine für die Belichtung. Ihr Kommentar nennt einen Test, den es in diesem Repo nicht gibt; er liegt in Companion. Wer hier etwas daran ändert, sieht grüne Tests, obwohl nichts davon geprüft wurde. Der Fehler fiele erst auf, wenn Companion die neue Fassung übernimmt. Zwei der drei Bausteine (`AutomaticLight`, `Metering`) benutzt die Bibliothek selbst gar nicht, nur Companions Sucher.
 
 Vorschlag: die beiden Sucher-Bausteine nach Companion verschieben; für den dritten (`SensorLight`) den vorhandenen Test hierher holen.
