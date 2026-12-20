@@ -34,11 +34,13 @@ Inside, in `src/`; an app does not see them:
 | `camera_thread.h` | Hands orders to the system's camera one after the other, off the page's thread. |
 | `lent_picture.h` | Shows a picture from the camera's own memory, without a copy. |
 | `picture_layout.h` | How a phone laid a picture's colours out, and a copy of it. |
+| `*.cpp` beside a header of `src/` | That header's code. |
 | `picture_turn.h`, `question_turn.h` | The turn of a picture as arithmetic; when Android's question is over. |
 | `*.cpp` beside a header of `include/` | That header's code. |
 
-`tests/` holds one test per block; `CMakeLists.txt` chooses the files of a system and runs the
-tests with every desktop build.
+`tests/` holds one test per block of row 1 and per block above that runs without a phone;
+`CMakeLists.txt` chooses the files of a system and runs the tests with every desktop build of
+the library itself.
 
 ## Layers
 
@@ -51,14 +53,16 @@ tests with every desktop build.
     1 rules    CameraHold  PictureLimit  PictureTurn  QuestionTurn  PictureSize
                SensorLight  PictureLayout  LentPicture  CameraThread
 
-- A block uses blocks in rows below its own, never one in its own row or above.
+- A block uses blocks in any row below its own, not only the next, never one in its own row or
+  above (owner, 20.12.2026; deviates from "only the layer directly below" in `RULES.md`).
 - An app enters at any row, through `include/` only. A header moves there only when an app
   needs it; a PR names what a change in `include/` breaks for the apps.
 - A header in `include/` names nothing of `src/`, not even for a test.
 - Nothing in here knows an app: no texts, no folders, no names of an app's pages. Faults leave
   as an enum.
-- Only row 2 talks to the system (camera2, JNI, Qt Multimedia), and `photo_camera_qt.cpp`,
-  which is the desktop's camera.
+- Only row 2 talks to the system (camera2, JNI, Qt's camera classes), and `photo_camera_qt.cpp`,
+  which is the desktop's camera. Qt's picture types (`QVideoFrame`, `QVideoSink`) may be used in
+  every row.
 - Row 1 needs no device: plain numbers or plain Qt. A decision that can be made without a
   phone lives there, with a test, not in a file only Android builds.
 - A difference between systems is two files (`_android`, `_qt`) chosen by CMake, never a
@@ -66,8 +70,8 @@ tests with every desktop build.
 - CameraFlow and the cameras do not know each other: the flow gets its camera as steps of its
   owner, a camera sends through what the flow hands it. What a camera sends on its own threads
   reaches a page only that way.
-- Opening, closing, changing and shooting go through CameraThread; the page's thread never
-  waits for the system's camera.
+- On Android, opening, closing, changing and shooting go through CameraThread; the page's thread
+  never waits for camera2. On the desktop Qt's camera works on its own threads.
 
 ## Where new things go
 
