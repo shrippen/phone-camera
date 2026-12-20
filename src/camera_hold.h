@@ -1,7 +1,5 @@
 #pragma once
 
-#include <atomic>
-
 namespace PhoneCamera {
 
 // When an app's camera runs. On Android Qt stops its event loop before the app hears
@@ -47,28 +45,9 @@ public:
         return sent == Sent::Pictures ? After::Again : After::Tell;
     }
 
-    // Pictures on their way to the Qt thread. While its event loop stands still they would pile up
-    // (1.9 GB in a minute asleep): past `Most` the camera's picture is dropped.
-    class Backlog
-    {
-    public:
-        static constexpr int Most = 4;
-
-        // From the camera's thread: whether the picture may wait.
-        bool enter()
-        {
-            if (m_waiting.fetch_add(1) < Most) {
-                return true;
-            }
-            m_waiting.fetch_sub(1);
-            return false;
-        }
-        // On the Qt thread, once it is taken.
-        void leave() { m_waiting.fetch_sub(1); }
-
-    private:
-        std::atomic<int> m_waiting{0};
-    };
+    // Pictures on their way to the Qt thread (picture_limit.h). While its event loop stands still they
+    // would pile up (1.9 GB in a minute asleep): past these the camera's picture is dropped.
+    static constexpr int MostWaiting = 4;
 };
 
 } // namespace PhoneCamera

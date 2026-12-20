@@ -3,7 +3,6 @@
 #include <QAbstractVideoBuffer>
 #include <QVideoFrame>
 #include <QVideoFrameFormat>
-#include <atomic>
 #include <functional>
 
 namespace PhoneCamera {
@@ -17,26 +16,9 @@ namespace LentPicture {
 // `planes` stays readable until `back` is called: once, on the thread that lets go last.
 QVideoFrame frame(const QVideoFrameFormat &format, const QAbstractVideoBuffer::MapData &planes, std::function<void()> back);
 
-// How many pictures are out. A camera has only so many and stands still without one, so past
-// `Most` a picture must be copied.
-class Purse
-{
-public:
-    static constexpr int Most = 4;
-
-    bool take()
-    {
-        if (m_out.fetch_add(1) < Most) {
-            return true;
-        }
-        m_out.fetch_sub(1);
-        return false;
-    }
-    void back() { m_out.fetch_sub(1); }
-
-private:
-    std::atomic<int> m_out{0};
-};
+// How many pictures may be out (picture_limit.h). A camera has only so many and stands still without
+// one, so past these a picture must be copied.
+constexpr int Most = 4;
 
 } // namespace LentPicture
 

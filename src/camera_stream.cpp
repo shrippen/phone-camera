@@ -3,6 +3,7 @@
 #include "android_camera.h"
 #include "camera_thread.h"
 #include "lent_picture.h"
+#include "picture_limit.h"
 
 #include <QElapsedTimer>
 #include <QDebug>
@@ -15,7 +16,7 @@ namespace PhoneCamera {
 namespace {
 
 // Those lent, the newest taken and one the camera writes.
-constexpr int kPictures = LentPicture::Purse::Most + 2;
+constexpr int kPictures = LentPicture::Most + 2;
 constexpr int kPhotos = 2;
 
 // Who hears of a camera's events. They come on the system's threads, also just after it was told
@@ -111,10 +112,10 @@ private:
         int64_t time = 0;
         const bool timed = AImage_getTimestamp(image, &time) == AMEDIA_OK;
         const AndroidCamera::Planes planes = AndroidCamera::planes(image, m_size);
-        if (timed && planes.direct() && m_purse.take()) {
+        if (timed && planes.direct() && m_lent.take()) {
             events.picture(time, LentPicture::frame(planes.format, planes.data, [self = shared_from_this(), image] {
                 AImage_delete(image);
-                self->m_purse.back();
+                self->m_lent.back();
             }));
             return;
         }
@@ -139,7 +140,7 @@ private:
     std::shared_ptr<Door> m_door;
     Kind m_kind;
     QSize m_size;
-    LentPicture::Purse m_purse;
+    PictureLimit m_lent{LentPicture::Most};
     AImageReader *m_reader = nullptr;
     // The system keeps a pointer to it.
     AImageReader_ImageListener m_listener{};

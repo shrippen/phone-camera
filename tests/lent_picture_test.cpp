@@ -66,25 +66,12 @@ void shownFromItsOwnMemory()
     check(back == 1, "back once");
 }
 
-void neverTheLastOne()
-{
-    LentPicture::Purse purse;
-    for (int i = 0; i < LentPicture::Purse::Most; ++i) {
-        check(purse.take(), "there is one to lend");
-    }
-    check(!purse.take(), "then none");
-    purse.back();
-    check(purse.take(), "one came back");
-    check(!purse.take(), "and only one");
-}
-
 } // namespace
 
 int main(int argc, char **argv)
 {
     const QCoreApplication app(argc, argv);
     shownFromItsOwnMemory();
-    neverTheLastOne();
 
     return failures == 0 ? 0 : 1;
 }
