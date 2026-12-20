@@ -29,7 +29,11 @@ endif()
 
 target_sources(phone_camera PRIVATE src/photo_camera_qt.cpp src/camera_app_qt.cpp)
 
-# Run with every build: a failure fails it.
+# Run with every build of the library itself: a failure fails it. An app that takes it in builds none.
+option(PHONE_CAMERA_TESTS "Build and run the tests" ${PROJECT_IS_TOP_LEVEL})
+if(NOT PHONE_CAMERA_TESTS)
+    return()
+endif()
 function(camera_test name)
     add_executable(${name} tests/${name}.cpp ${ARGN})
     target_include_directories(${name} PRIVATE src)

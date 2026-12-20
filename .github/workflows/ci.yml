@@ -1,0 +1,65 @@
+name: ci
+
+# Public mirror: Gitea pushes every branch here on each commit. This runs the checks and reports
+# the result back to the commit on Gitea as the status "github / test", where the pull requests
+# live. There are no pull requests on GitHub, so everything runs on push.
+#
+# Not here: the Android build (an app builds it) and the test on a phone.
+#
+# Needs the secret GITEA_TOKEN: a Gitea token with write access to the repository (commit
+# statuses).
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+# No concurrency group: every commit runs to the end and keeps its own status.
+
+permissions:
+  contents: read
+
+env:
+  GITEA_STATUS: https://git.arianw.de/api/v1/repos/shrippen/phone-camera/statuses/${{ github.sha }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  test:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 20
+    steps:
+      # A missing status is no reason to fail the checks.
+      - name: Report pending to Gitea
+        run: |
+          curl -fsS -X POST "$GITEA_STATUS" \
+            -H "Authorization: token $GITEA_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"state\":\"pending\",\"context\":\"github / test\",\"description\":\"running\",\"target_url\":\"$RUN_URL\"}" \
+            || echo "::warning::Gitea status not reported"
+        env:
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+      - name: Qt and build tools
+        run: |
+          pacman -Syu --noconfirm --needed nodejs git base-devel cmake ninja python-pipx \
+            qt6-base qt6-declarative qt6-multimedia
+      - uses: actions/checkout@v4
+      - name: Structure limits
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          pipx run tools/structure-check.py
+      # The build runs the tests.
+      - name: Build and test
+        run: |
+          cmake -S . -B build -G Ninja -Wno-dev
+          cmake --build build
+      - name: Report result to Gitea
+        if: always()
+        run: |
+          state=failure
+          [ "$RESULT" = success ] && state=success
+          curl -fsS -X POST "$GITEA_STATUS" \
+            -H "Authorization: token $GITEA_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"state\":\"$state\",\"context\":\"github / test\",\"description\":\"$RESULT\",\"target_url\":\"$RUN_URL\"}"
+        env:
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          RESULT: ${{ job.status }}
