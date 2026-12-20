@@ -5,8 +5,9 @@ This file holds only what is particular to this repository.
 
 ## Purpose
 
-The phone's camera for any Qt app (`README.md`). Users: Klappe Companion, Mitori's QR page.
-They take it in as a Git submodule at a commit; a change reaches an app only when the app raises it.
+The phone's camera for any Qt app (`README.md`). Made for Klappe Companion and Mitori's
+QR page. An app takes it in as a Git submodule at a commit; a change reaches it only when the app
+raises that. Until Companion does, it builds its own copy (`camera/` there): a fix goes to both.
 
 ## Limits
 

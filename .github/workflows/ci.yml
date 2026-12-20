@@ -23,21 +23,29 @@ env:
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
-  test:
-    if: github.server_url == 'https://github.com'
+  pending:
+    timeout-minutes: 5
     runs-on: ubuntu-latest
-    container: archlinux:latest
-    timeout-minutes: 20
+    outputs:
+      started: ${{ steps.start.outputs.t }}
     steps:
       # A missing status is no reason to fail the checks.
-      - name: Report pending to Gitea
+      - id: start
+        name: Report pending to Gitea
         run: |
+          echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
           curl -fsS -X POST "$GITEA_STATUS" \
             -H "Authorization: token $GITEA_TOKEN" -H "Content-Type: application/json" \
             -d "{\"state\":\"pending\",\"context\":\"github / test\",\"description\":\"running\",\"target_url\":\"$RUN_URL\"}" \
             || echo "::warning::Gitea status not reported"
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+
+  test:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
       - name: Qt and build tools
         run: |
           pacman -Syu --noconfirm --needed nodejs git base-devel cmake ninja python-pipx \
@@ -52,14 +60,27 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -Wno-dev
           cmake --build build
+
+  # Also runs when a check failed or was cancelled, so Gitea never keeps a stale "pending".
+  report:
+    needs: [pending, test]
+    if: always()
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
       - name: Report result to Gitea
-        if: always()
         run: |
-          state=failure
-          [ "$RESULT" = success ] && state=success
-          curl -fsS -X POST "$GITEA_STATUS" \
+          case "$TEST" in
+            success | failure) state=$TEST ;;
+            *) state=error ;;
+          esac
+          desc="test $TEST"
+          if [ -n "$STARTED" ]; then desc="$desc in $(( ($(date +%s) - STARTED) / 60 )) min"; fi
+          # Retried: a lost result would leave "pending" and the merge waiting.
+          curl -fsS --retry 10 --retry-delay 15 --retry-all-errors -X POST "$GITEA_STATUS" \
             -H "Authorization: token $GITEA_TOKEN" -H "Content-Type: application/json" \
-            -d "{\"state\":\"$state\",\"context\":\"github / test\",\"description\":\"$RESULT\",\"target_url\":\"$RUN_URL\"}"
+            -d "{\"state\":\"$state\",\"context\":\"github / test\",\"description\":\"$desc\",\"target_url\":\"$RUN_URL\"}"
         env:
+          TEST: ${{ needs.test.result }}
+          STARTED: ${{ needs.pending.outputs.started }}
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
-          RESULT: ${{ job.status }}

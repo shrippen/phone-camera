@@ -27,7 +27,9 @@ sink's `videoFrameChanged`. Errors are an enum; the texts are the app's.
 
 ## Taking it in
 
-As a Git submodule, with Qt 6.10 or later:
+As a Git submodule, with Qt 6.10 or later. The relative address is for the apps beside this
+repository; others take `https://github.com/shrippen/phone-camera.git`. The path in CMake is that
+of an app whose `CMakeLists.txt` lies in a folder of its own (`app/`):
 
 ```sh
 git submodule add ../phone-camera.git third_party/phone-camera
