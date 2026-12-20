@@ -43,7 +43,7 @@ public:
     enum Error { NoError, Denied, Missing, Failed };
     Q_ENUM(Error)
 
-    // Where its camera comes from; a test gives its own.
+    // Where its camera comes from; a test of this library gives its own.
     using Make = std::function<std::unique_ptr<PhotoCamera>()>;
 
     explicit LiveCamera(QObject *parent = nullptr);
