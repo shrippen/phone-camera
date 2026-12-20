@@ -76,6 +76,8 @@ Aufwand: mittel. Risiko: gering, ein Fehler zeigt sich beim Bauen der Apps.
 Beleg: `CMakeLists.txt:20`; `agent.md:17-18`; Benutzung zum Beispiel `klappe-companion/app/platform/camera_device.cpp:5-8`, `finder.cpp:3-6`, `finder.h:3-6`, `capture.h:3`; `mitori-app/app/services/codescanner.cpp:8`.
 
 ### 7. Derselbe Zähler ist zweimal gebaut
+Behoben: #4
+
 Zwei Bausteine begrenzen, wie viele Bilder gleichzeitig unterwegs sind: einer für wartende, einer für verliehene Bilder. Beide rechnen Zeile für Zeile gleich und haben dieselbe Grenze von vier. Eine Korrektur am Zählen müsste zweimal gemacht werden, und sie schützt vor Schlimmem: Der eine Zähler verhindert, dass der Speicher vollläuft, der andere, dass die Kamera stehen bleibt.
 
 Vorschlag: ein gemeinsamer Zähler, dem jede Stelle ihre eigene Grenze gibt. Die Grenzen bleiben getrennt, sie haben verschiedene Gründe.

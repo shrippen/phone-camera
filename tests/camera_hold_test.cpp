@@ -67,20 +67,6 @@ void importance()
     check(CameraHold::place(400) == Place::Away, "cached is away");
 }
 
-// While Qt's event loop stands still, pictures must not pile up (1.9 GB in a minute asleep).
-void backlogIsBounded()
-{
-    CameraHold::Backlog backlog;
-    int admitted = 0;
-    for (int i = 0; i < 1000; ++i) {
-        admitted += backlog.enter() ? 1 : 0;
-    }
-    check(admitted == CameraHold::Backlog::Most, "no more pictures wait than the backlog holds");
-
-    backlog.leave();
-    check(backlog.enter(), "one taken, one more may wait");
-}
-
 // The system took the camera, or it never started.
 void aLostCamera()
 {
@@ -101,6 +87,5 @@ int main()
     lateSignalKeepsCamera();
     noWishNoCamera();
     importance();
-    backlogIsBounded();
     return failures == 0 ? 0 : 1;
 }

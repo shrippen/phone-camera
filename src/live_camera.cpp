@@ -144,11 +144,11 @@ void LiveCamera::start()
     };
     PhotoCamera::Events events;
     events.picture = [this, run](QVideoFrame frame) {
-        if (!m_backlog.enter()) {
+        if (!m_waitingPictures.take()) {
             return;
         }
         QMetaObject::invokeMethod(this, [this, run, frame = std::move(frame)] {
-            m_backlog.leave();
+            m_waitingPictures.back();
             if (run == m_run) {
                 show(frame);
             }
