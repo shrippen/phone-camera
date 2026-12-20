@@ -1,6 +1,5 @@
 // The camera's pictures are shown without a copy, and go back to it once
-// (src/lent_picture.h). Built and run with the desktop app (CMakeLists.txt): a failure fails
-// the build.
+// (src/lent_picture.h). Runs with the build: a failure fails it.
 #include "lent_picture.h"
 
 #include <QCoreApplication>
