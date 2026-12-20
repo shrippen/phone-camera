@@ -27,12 +27,22 @@ sink's `videoFrameChanged`. Errors are an enum; the texts are the app's.
 
 ## Taking it in
 
+As a Git submodule, with Qt 6.10 or later. The relative address is for the apps beside this
+repository; others take `https://github.com/shrippen/phone-camera.git`. The path in CMake is that
+of an app whose `CMakeLists.txt` lies in a folder of its own (`app/`):
+
+```sh
+git submodule add ../phone-camera.git third_party/phone-camera
+```
+
 ```cmake
-add_subdirectory(camera ${CMAKE_BINARY_DIR}/camera)
+add_subdirectory(../third_party/phone-camera ${CMAKE_BINARY_DIR}/phone-camera)
 target_link_libraries(app PRIVATE phone_cameraplugin)   # phone_camera from C++ only
 ```
 
-Android: API 29 or later, and in the manifest
+An app that turns Qt's import scan off names the plugin itself: `Q_IMPORT_QML_PLUGIN(PhoneCameraPlugin)`.
+
+Android: API 28 or later (tried on Android 13), and in the manifest
 
 ```xml
 <uses-permission android:name="android.permission.CAMERA"/>
@@ -53,4 +63,6 @@ Android: API 29 or later, and in the manifest
 | `permission.h`, `question_turn.h` | Android's question, also where Qt shows none. |
 | `picture_size.h`, `picture_turn.h`, `screen.h` | Which size, and how far it is turned. |
 
-Building it on the desktop runs its tests: `cmake -S camera -B build && cmake --build build`.
+Building it on the desktop runs its tests: `cmake -S . -B build && cmake --build build`.
+
+The repository lives on a private Gitea; GitHub is its public mirror. License: MIT.
