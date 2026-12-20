@@ -22,14 +22,14 @@ Vorschlag: die Sätze berichtigen. Die Änderung an `agent.md` musst du in Worte
 
 Aufwand: klein. Risiko: keines, nur Text.
 
-Beleg: `agent.md:10-11`; `tests/camera_hold_test.cpp:2`, `tests/camera_thread_test.cpp:2`, `tests/lent_picture_test.cpp:2`, `tests/question_turn_test.cpp:2`; Gegenprobe: `klappe-companion/.gitmodules:1-3`, `klappe-companion/app/CMakeLists.txt:46`.
+Beleg: `agent.md:9-10`; `tests/camera_hold_test.cpp:2`, `tests/camera_thread_test.cpp:2`, `tests/lent_picture_test.cpp:2`, `tests/question_turn_test.cpp:2`; Gegenprobe: `klappe-companion/.gitmodules:1-3`, `klappe-companion/app/CMakeLists.txt:46`.
 
 ### 2. Geht die Kamera nicht auf, steht nirgends, warum
 Beim Öffnen und Auslösen gibt es rund ein Dutzend Schritte, an denen Android ablehnen kann. Alle enden in derselben Meldung „Kamera verloren“, ohne den Schritt und ohne Androids Fehlernummer. Das Protokoll schreibt danach sogar „opened“ (geöffnet), auch wenn es misslang. Die Desktop-Hälfte verwirft den Fehlertext von Qt ebenso. Das verteuert jede Fehlersuche auf einem fremden Telefon, und laut `REVIEW.md` ist das stumme Versagen hier der typische Fehler.
 
 Vorschlag: an der Stelle, an der ein Schritt scheitert, eine Protokollzeile mit Schritt und Fehlernummer schreiben. Die Meldung an die App bleibt, wie sie ist.
 
-Aufwand: klein. Risiko: gering, aber die Android-Hälfte hat keine Tests; einmal auf dem Telefon ansehen.
+Aufwand: klein. Risiko: gering, aber die betroffene Android-Datei hat keine Tests; einmal auf dem Telefon ansehen.
 
 Beleg: `src/camera_stream.cpp:198-231`, `233-269`, `217-222`, `320-321`, `343`, `353`; `src/photo_camera_qt.cpp:50-55`.
 
@@ -45,7 +45,7 @@ Beleg: `src/sensor_light.h:12`, `44-70`, `72-96`; `CMakeLists.txt:44-51`; Tests:
 ### 4. Den Ablauf um die Kamera gibt es dreimal, und die Kopien laufen auseinander
 Die Bibliothek enthält die Regel, wann die Kamera laufen soll. Der Ablauf darum gehört fest zu `LiveCamera`: Erlaubnis abwarten, öffnen, späte Bilder einer alten Kamera verwerfen, nach einem Verlust neu starten. Wer eine eigene Aufnahmeart braucht, muss ihn nachbauen. Companion hat das für Sucher und Belichtungsmesser getan.
 
-Ein Unterschied ist schon da: Verliert die App die Kamera, während sie nicht zu sehen ist, warten `LiveCamera` und Sucher still. Der Belichtungsmesser fragt die gemeinsame Regel nicht und meldet einen Fehler. Jede Korrektur an diesem Ablauf ist heute dreimal zu machen, in zwei Repos.
+Ein Unterschied ist schon da: Verliert die App die Kamera, während sie nicht zu sehen ist, warten `LiveCamera` und Sucher still. Der Belichtungsmesser fragt die gemeinsame Regel nicht und meldet einen Fehler, der erst bei der Rückkehr von selbst verschwindet. Jede Korrektur an diesem Ablauf ist heute dreimal zu machen, in zwei Repos.
 
 Vorschlag: den Ablauf aus `LiveCamera` in einen eigenen Baustein lösen, den alle drei benutzen.
 
@@ -60,7 +60,7 @@ Vorschlag: das Erkennen der Ablage und das Kopieren, die selbst kein Android bra
 
 Aufwand: mittel. Risiko: mittel, weil es heute keinen Test gibt; danach einmal auf dem Telefon ansehen.
 
-Beleg: `src/android_camera.cpp:16-30`, `87-136`, `138-158`; `CMakeLists.txt:23-28`; `agent.md:24-25`.
+Beleg: `src/android_camera.cpp:16-30`, `87-136`, `138-158`; `CMakeLists.txt:23-28`; `agent.md:23-24`.
 
 ### 6. Es ist nicht erkennbar, was Apps benutzen dürfen und was intern ist
 `agent.md` nennt `LiveCamera` und `CameraStream` als das, worauf Apps bauen. Tatsächlich stehen den Apps alle 14 Schnittstellen-Dateien offen, und Companion bindet neun davon direkt ein. Wer eine scheinbar interne Datei ändert, kann eine App brechen, ohne dass etwas hier darauf hinweist.
@@ -69,10 +69,10 @@ Vorschlag: die von Apps benutzten Dateien in einen eigenen Ordner legen, nur die
 
 Aufwand: mittel. Risiko: gering, ein Fehler zeigt sich beim Bauen der Apps.
 
-Beleg: `CMakeLists.txt:20`; `agent.md:18-19`; Benutzung zum Beispiel `klappe-companion/app/platform/camera_device.cpp:5-8`, `finder.cpp:3-6`, `finder.h:3-6`, `capture.h:3`; `mitori-app/app/services/codescanner.cpp:8`.
+Beleg: `CMakeLists.txt:20`; `agent.md:17-18`; Benutzung zum Beispiel `klappe-companion/app/platform/camera_device.cpp:5-8`, `finder.cpp:3-6`, `finder.h:3-6`, `capture.h:3`; `mitori-app/app/services/codescanner.cpp:8`.
 
 ### 7. Derselbe Zähler ist zweimal gebaut
-Zwei Bausteine begrenzen, wie viele Bilder gleichzeitig unterwegs sind: einer für wartende, einer für verliehene Bilder. Beide rechnen Zeile für Zeile gleich und haben dieselbe Grenze von vier. Eine Korrektur am Zählen müsste zweimal gemacht werden, und dieser Zähler verhindert, dass der Speicher vollläuft.
+Zwei Bausteine begrenzen, wie viele Bilder gleichzeitig unterwegs sind: einer für wartende, einer für verliehene Bilder. Beide rechnen Zeile für Zeile gleich und haben dieselbe Grenze von vier. Eine Korrektur am Zählen müsste zweimal gemacht werden, und sie schützt vor Schlimmem: Der eine Zähler verhindert, dass der Speicher vollläuft, der andere, dass die Kamera stehen bleibt.
 
 Vorschlag: ein gemeinsamer Zähler, dem jede Stelle ihre eigene Grenze gibt. Die Grenzen bleiben getrennt, sie haben verschiedene Gründe.
 
@@ -83,7 +83,7 @@ Beleg: `src/camera_hold.h:52-71`, `src/lent_picture.h:22-39`; Tests `tests/camer
 ### 8. Die Fotogröße ist einstellbar, aber niemand stellt etwas anderes ein
 Companion setzt genau den Wert, der ohnehin voreingestellt ist; Mitori setzt nichts. Dieselbe Zahl steht also in zwei Repos, und wer die Voreinstellung hier ändert, bewirkt in Companion nichts.
 
-Vorschlag: in Companion die Zeile und die Zahl streichen und die Einstellung hier entfernen, bis eine App sie braucht. Soll Companion seine Größe bewusst selbst festlegen, lehne den Fund ab.
+Vorschlag: in Companion die Zeile und die Zahl streichen und die Einstellung hier entfernen, bis eine App sie braucht. Dagegen spricht: Companion leitet seine Zahl aus der eigenen Höchstlänge seiner Fotos ab, die Voreinstellung hier heißt nur „3 Megapixel“. Die Werte sind gleich, die Gründe verschieden. Soll Companion seine Größe deshalb selbst festlegen, lehne den Fund ab.
 
 Aufwand: klein, je ein PR in beiden Repos, Companion zuerst. Risiko: gering; ein Test prüft die Einstellung und wird angepasst.
 
