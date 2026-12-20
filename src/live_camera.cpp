@@ -1,12 +1,8 @@
 #include "live_camera.h"
 
-#include "camera_app.h"
-#include "permission.h"
 #include "screen.h"
 
-#include <QElapsedTimer>
-#include <QDebug>
-#include <QGuiApplication>
+#include <utility>
 
 namespace PhoneCamera {
 
@@ -16,18 +12,34 @@ namespace {
 constexpr int kPhotoWaitMs = 5000;
 constexpr int kPhotoRows = 1536;        // 3 MP
 
+LiveCamera::Error errorOf(CameraFlow::Fault fault)
+{
+    switch (fault) {
+    case CameraFlow::Fault::None:
+        return LiveCamera::NoError;
+    case CameraFlow::Fault::Denied:
+        return LiveCamera::Denied;
+    case CameraFlow::Fault::Missing:
+        return LiveCamera::Missing;
+    case CameraFlow::Fault::Failed:
+        return LiveCamera::Failed;
+    }
+    return LiveCamera::Failed;
+}
+
 } // namespace
 
 LiveCamera::LiveCamera(QObject *parent, Make make)
     : QObject(parent)
     , m_make(std::move(make))
     , m_photoRows(kPhotoRows)
+    , m_flow({[this] { return open(); }, [this] { close(); }, [this](CameraFlow::Fault) { Q_EMIT errorChanged(); }})
 {
     m_wait.setInterval(kPhotoWaitMs);
     m_wait.setSingleShot(true);
-    connect(&m_wait, &QTimer::timeout, this, [this] { lose(); });
-    // The system takes the camera from an app out of sight (camera_hold.h).
-    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this] { hold(); });
+    // A camera that sends no photo is as good as lost.
+    connect(&m_wait, &QTimer::timeout, this, [this] { m_flow.lose(); });
+    connect(&m_flow, &CameraFlow::answered, this, &LiveCamera::answered);
 }
 
 LiveCamera::~LiveCamera() = default;
@@ -63,7 +75,7 @@ void LiveCamera::setPhotoRows(int rows)
 
 LiveCamera::Error LiveCamera::error() const
 {
-    return m_error;
+    return errorOf(m_flow.fault());
 }
 
 QVideoSink *LiveCamera::videoSink() const
@@ -82,99 +94,34 @@ void LiveCamera::setVideoSink(QVideoSink *sink)
 
 void LiveCamera::setActive(bool active)
 {
-    if (m_active == active && (!active || m_error == NoError)) {
+    if (m_active == active && (!active || error() == NoError)) {
         return;
     }
     const bool changed = std::exchange(m_active, active) != active;
     if (active) {
-        setError(NoError);
-        ask();
+        m_flow.want();
     } else {
-        stop();
+        m_flow.drop();
     }
     if (changed) {
         Q_EMIT activeChanged();
     }
 }
 
-void LiveCamera::ask()
+bool LiveCamera::open()
 {
-    const int asked = ++m_asks;
-    PhoneCamera::ask(this, QCameraPermission{}, [this, asked](bool granted) {
-        // Let go before the answer came, or asked again: no camera for this one.
-        if (!m_active || asked != m_asks) {
-            return;
-        }
-        m_granted = granted;
-        if (granted) {
-            hold();
-        } else {
-            setError(Denied);
-        }
-        Q_EMIT answered(granted);
-    });
-}
-
-void LiveCamera::hold()
-{
-    const auto wish = m_active && m_granted ? CameraHold::Wish::Camera : CameraHold::Wish::None;
-    const auto device = m_camera ? CameraHold::Device::Open : CameraHold::Device::Closed;
-    switch (CameraHold::next(CameraApp::place(), wish, device)) {
-    case CameraHold::Act::Start:
-        start();
-        return;
-    case CameraHold::Act::Stop:
-        stop();
-        return;
-    case CameraHold::Act::None:
-        return;
-    }
-}
-
-void LiveCamera::start()
-{
-    // From the camera's threads to this one; what an earlier camera still sends is dropped.
-    const int run = ++m_run;
-    const auto post = [this, run](auto act) {
-        QMetaObject::invokeMethod(this, [this, run, act = std::move(act)]() mutable {
-            if (run == m_run) {
-                act();
-            }
-        }, Qt::QueuedConnection);
-    };
     PhotoCamera::Events events;
-    events.picture = [this, run](QVideoFrame frame) {
-        if (!m_waitingPictures.take()) {
-            return;
-        }
-        QMetaObject::invokeMethod(this, [this, run, frame = std::move(frame)] {
-            m_waitingPictures.back();
-            if (run == m_run) {
-                show(frame);
-            }
-        }, Qt::QueuedConnection);
-    };
-    events.photo = [this, post](QByteArray jpeg) { post([this, jpeg = std::move(jpeg)] { keep(jpeg); }); };
-    events.lost = [this, post] { post([this] { lose(); }); };
+    events.picture = m_flow.hear(CameraFlow::What::Picture, [this](QVideoFrame frame) { show(std::move(frame)); });
+    events.photo = m_flow.hear(CameraFlow::What::Word, [this](const QByteArray &jpeg) { keep(jpeg); });
+    events.lost = m_flow.lost();
 
-    // How long the start holds the Qt thread (logcat); the system opens the camera beside it
-    // ("camera:opened", camera_stream.cpp).
-    QElapsedTimer start;
-    start.start();
     m_camera = m_make();
-    if (!m_camera->open({Screen::rows(), m_photoRows}, std::move(events))) {
-        stop();
-        setError(Missing);
-        return;
-    }
-    qInfo().noquote() << "timing camera:start" << start.elapsed();
-    setError(NoError);
+    return m_camera->open({Screen::rows(), m_photoRows}, std::move(events));
 }
 
 // A photo it had not sent yet is lost with it.
-void LiveCamera::stop()
+void LiveCamera::close()
 {
-    ++m_run;
     m_camera.reset();
     if (std::exchange(m_ready, false)) {
         Q_EMIT readyChanged();
@@ -183,24 +130,6 @@ void LiveCamera::stop()
     if (std::exchange(m_waiting, false)) {
         Q_EMIT photoWaitingChanged();
         Q_EMIT photoLost();
-    }
-}
-
-// Another app took the camera, or it sends no photo.
-void LiveCamera::lose()
-{
-    const auto sent = m_ready ? CameraHold::Sent::Pictures : CameraHold::Sent::Nothing;
-    const auto after = CameraHold::lost(CameraApp::place(), sent);
-    stop();
-    switch (after) {
-    case CameraHold::After::Again:
-        hold();
-        return;
-    case CameraHold::After::Tell:
-        setError(Failed);
-        return;
-    case CameraHold::After::Wait:
-        return;
     }
 }
 
@@ -237,15 +166,6 @@ void LiveCamera::keep(const QByteArray &jpeg)
     m_wait.stop();
     Q_EMIT photoWaitingChanged();
     Q_EMIT photoTaken(jpeg);
-}
-
-void LiveCamera::setError(Error error)
-{
-    if (m_error == error) {
-        return;
-    }
-    m_error = error;
-    Q_EMIT errorChanged();
 }
 
 } // namespace PhoneCamera

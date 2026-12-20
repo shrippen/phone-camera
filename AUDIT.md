@@ -49,6 +49,8 @@ Aufwand: klein, je ein PR in beiden Repos. Risiko: gering, die Tests gibt es sch
 Beleg: `src/sensor_light.h:12`, `44-70`, `72-96`; `CMakeLists.txt:44-51`; Tests: `klappe-companion/app/tests/meter_flow_test.cpp:147-212`; Benutzer: `klappe-companion/app/platform/finder.h:129`, `finder_device_android.cpp:284`.
 
 ### 4. Den Ablauf um die Kamera gibt es dreimal, und die Kopien laufen auseinander
+Behoben: #8
+
 Die Bibliothek enthält die Regel, wann die Kamera laufen soll. Der Ablauf darum gehört fest zu `LiveCamera`: Erlaubnis abwarten, öffnen, späte Bilder einer alten Kamera verwerfen, nach einem Verlust neu starten. Wer eine eigene Aufnahmeart braucht, muss ihn nachbauen. Companion hat das für Sucher und Belichtungsmesser getan.
 
 Ein Unterschied ist schon da: Verliert die App die Kamera, während sie nicht zu sehen ist, warten `LiveCamera` und Sucher still. Der Belichtungsmesser fragt die gemeinsame Regel nicht und meldet einen Fehler, der erst bei der Rückkehr von selbst verschwindet. Jede Korrektur an diesem Ablauf ist heute dreimal zu machen, in zwei Repos.
