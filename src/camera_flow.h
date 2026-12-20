@@ -104,7 +104,7 @@ private:
     bool m_asking = false;
     bool m_granted = false;
     bool m_open = false;
-    // A picture came from the open camera.
+    // A picture came since the start. One swapped in later is tried once more for it.
     bool m_sent = false;
     // Questions asked: an older one's late answer is ignored.
     int m_asks = 0;
