@@ -132,6 +132,42 @@ void lostInFront()
     check(app.opened == 3 && app.flow.fault() == Fault::None, "asked for again it tries anew");
 }
 
+// Another lens than the one that ran: it gets a second try, then it is told.
+void lostAfterSwap()
+{
+    App app;
+    app.want();
+    app.send(1);
+    app.flow.swap();
+    app.lost = app.flow.lost();
+    app.lose();
+    check(app.opened == 2 && app.told.empty(), "one swapped in is tried once more");
+    app.lose();
+    check(app.flow.fault() == Fault::Failed, "and only once");
+}
+
+// Who hears that the fault is gone may let go at once.
+void letGoWhileTold()
+{
+    int opened = 0;
+    int answers = 0;
+    CameraFlow *asked = nullptr;
+    CameraFlow flow({[&opened] { return ++opened > 1; }, [] { },
+                     [&asked](Fault fault) {
+                         if (fault == Fault::None) {
+                             asked->drop();
+                         }
+                     }},
+                    [] { return Place::Front; });
+    asked = &flow;
+    QObject::connect(&flow, &CameraFlow::answered, [&answers] { ++answers; });
+    flow.want();
+    settle();
+    flow.want();
+    settle();
+    check(opened == 1 && answers == 1, "let go while told it asks no more");
+}
+
 void faults()
 {
     App app;
@@ -193,6 +229,8 @@ int main(int argc, char **argv)
     outOfSight();
     lostOutOfSight();
     lostInFront();
+    lostAfterSwap();
+    letGoWhileTold();
     faults();
     earlierOnes();
     waiting();

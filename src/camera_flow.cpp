@@ -62,7 +62,10 @@ void CameraFlow::want()
     }
     m_wish = true;
     setFault(Fault::None);
-    ask();
+    // Who heard of it may have let go.
+    if (m_wish) {
+        ask();
+    }
 }
 
 void CameraFlow::drop()
