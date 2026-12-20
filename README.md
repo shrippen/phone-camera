@@ -60,6 +60,7 @@ Android: API 28 or later (tried on Android 13), and in the manifest
 | `lent_picture.h` | Shows a picture from the camera's own memory, without a copy. |
 | `android_camera.h`, `sensor_light.h` | Reading what a camera can; a fixed exposure as time and gain. |
 | `camera_hold.h`, `camera_app.h` | When the camera runs, from where the system says the app is; one file per kind like `photo_camera.h`. |
+| `picture_layout.h` | Android: how the camera laid a picture out, and a copy of it. |
 | `picture_limit.h` | How many pictures are out at once. |
 | `permission.h`, `question_turn.h` | Android's question, also where Qt shows none. |
 | `picture_size.h`, `picture_turn.h`, `screen.h` | Which size, and how far it is turned. |

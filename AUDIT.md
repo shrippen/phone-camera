@@ -60,6 +60,8 @@ Aufwand: groß (ein PR hier, danach je einer für Sucher und Belichtungsmesser).
 Beleg: `src/live_camera.cpp:100-205`; `klappe-companion/app/platform/finder.cpp:97-108`, `170-184`, `238-256`, `266-280`; `klappe-companion/app/platform/fixed_camera.cpp:144-155`, `168-201`, `252-264`.
 
 ### 5. Das Umwandeln der Kamerabilder ist nicht getestet
+Behoben: #7
+
 Telefone legen die Farben eines Bildes auf drei Arten im Speicher ab. Der Code, der das erkennt und das Bild notfalls kopiert, enthält die längste Funktion des Repos; sie liegt genau an der erlaubten Grenze für Verzweigungen. Ein Fehler darin zeigt falsche Farben nur auf manchen Telefonen. Weil der Code in einer reinen Android-Datei steht, wird er bei der automatischen Prüfung nicht einmal übersetzt. Das gilt für gut 750 der rund 1.860 Zeilen der Bibliothek und ist in `agent.md` so festgehalten.
 
 Vorschlag: das Erkennen der Ablage und das Kopieren, die selbst kein Android brauchen, in eine eigene Datei mit Tests legen, so wie es `lent_picture` schon vormacht.

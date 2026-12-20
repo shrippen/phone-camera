@@ -9,6 +9,7 @@
 #include <QDebug>
 #include <media/NdkImageReader.h>
 #include <mutex>
+#include <optional>
 #include <string>
 
 namespace PhoneCamera {
@@ -131,8 +132,14 @@ private:
     {
         int64_t time = 0;
         const bool timed = AImage_getTimestamp(image, &time) == AMEDIA_OK;
-        const AndroidCamera::Planes planes = AndroidCamera::planes(image, m_size);
-        if (timed && planes.direct() && m_lent.take()) {
+        const std::optional<PictureLayout::Raw> raw = AndroidCamera::raw(image);
+        if (!timed || !raw) {
+            AImage_delete(image);
+            return;
+        }
+
+        const PictureLayout::Planes planes = PictureLayout::planes(*raw, m_size);
+        if (planes.direct() && m_lent.take()) {
             events.picture(time, LentPicture::frame(planes.format, planes.data, [self = shared_from_this(), image] {
                 AImage_delete(image);
                 self->m_lent.back();
@@ -140,9 +147,9 @@ private:
             return;
         }
 
-        QVideoFrame frame = AndroidCamera::copy(planes);
+        QVideoFrame frame = PictureLayout::copy(planes);
         AImage_delete(image);
-        if (timed && frame.isValid()) {
+        if (frame.isValid()) {
             events.picture(time, std::move(frame));
         }
     }
