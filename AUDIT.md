@@ -16,6 +16,8 @@ Zwei Schwächen tragen weiter. Den Ablauf „Kamera öffnen, loslassen, wiederho
 ## Funde
 
 ### 1. Die Arbeitsregeln und einige Kommentare beschreiben noch den Zustand vor dem Umzug
+Behoben: #3
+
 `agent.md` sagt, Companion baue eine eigene Kopie der Kamera und jede Korrektur müsse in beide Repos. Das stimmt nicht mehr: Companion bindet dieses Repo ein, und seine Kopie ist gelöscht. Wer der Regel folgt, sucht bei jeder Korrektur eine Stelle, die es nicht gibt. Vier Tests behaupten außerdem, sie liefen mit der „Desktop-App“; sie laufen mit dieser Bibliothek.
 
 Vorschlag: die Sätze berichtigen. Die Änderung an `agent.md` musst du in Worten bestätigen.
@@ -81,6 +83,8 @@ Aufwand: klein. Risiko: gering, beide sind getestet.
 Beleg: `src/camera_hold.h:52-71`, `src/lent_picture.h:22-39`; Tests `tests/camera_hold_test.cpp:71-82`, `tests/lent_picture_test.cpp:69-79`.
 
 ### 8. Die Fotogröße ist einstellbar, aber niemand stellt etwas anderes ein
+Abgelehnt: 20.12.2026
+
 Companion setzt genau den Wert, der ohnehin voreingestellt ist; Mitori setzt nichts. Dieselbe Zahl steht also in zwei Repos, und wer die Voreinstellung hier ändert, bewirkt in Companion nichts.
 
 Vorschlag: in Companion die Zeile und die Zahl streichen und die Einstellung hier entfernen, bis eine App sie braucht. Dagegen spricht: Companion leitet seine Zahl aus der eigenen Höchstlänge seiner Fotos ab, die Voreinstellung hier heißt nur „3 Megapixel“. Die Werte sind gleich, die Gründe verschieden. Soll Companion seine Größe deshalb selbst festlegen, lehne den Fund ab.

@@ -1,6 +1,5 @@
 // Orders to the camera hold nobody up and are done one after the other
-// (src/camera_thread.h). Built and run with the desktop app (CMakeLists.txt): a failure fails
-// the build.
+// (src/camera_thread.h). Runs with the build: a failure fails it.
 #include "camera_thread.h"
 
 #include <QCoreApplication>

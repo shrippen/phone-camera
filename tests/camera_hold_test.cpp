@@ -1,5 +1,5 @@
 // When an app's camera runs (src/camera_hold.h), replayed with what the Pixel 4 did
-// on 14.12.2026. Built and run with the desktop app (CMakeLists.txt): a failure fails the build.
+// on 14.12.2026. Runs with the build: a failure fails it.
 #include "camera_hold.h"
 
 #include <cstdio>
