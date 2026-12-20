@@ -1,8 +1,7 @@
 #pragma once
 
-#include "camera_hold.h"
+#include "camera_flow.h"
 #include "photo_camera.h"
-#include "picture_limit.h"
 
 #include <QObject>
 #include <QPointer>
@@ -16,7 +15,7 @@ namespace PhoneCamera {
 
 // The main back camera for a page: its picture, upright however the phone is held, and photos.
 // It asks for the permission, on Android lets go of the camera while the app is out of sight, takes
-// it back after, and starts anew when another app had it. A page needs no more than this:
+// it back after, and starts anew when another app had it (camera_flow.h). A page needs no more than this:
 //
 //   LiveCamera {
 //       id: camera
@@ -81,32 +80,23 @@ Q_SIGNALS:
     void photoLost();
 
 private:
-    void ask();
-    void hold();
-    void start();
-    void stop();
-    void lose();
+    bool open();
+    void close();
     void show(QVideoFrame frame);
     void keep(const QByteArray &jpeg);
-    void setError(Error error);
 
     Make m_make;
     QPointer<QVideoSink> m_sink;
     // Runs out when a photo did not come.
     QTimer m_wait;
-    Error m_error = NoError;
     bool m_active = false;
-    bool m_granted = false;
     bool m_ready = false;
     bool m_waiting = false;
-    // Permission requests started: an older one's late answer is ignored.
-    int m_asks = 0;
-    // Counts the starts: what an earlier camera still sends is dropped.
-    int m_run = 0;
     int m_photoRows;
     // The degrees the open camera's sensor is turned in the phone.
     int m_turn = 0;
-    PictureLimit m_waitingPictures{CameraHold::MostWaiting};
+    // Asks, opens, lets go, starts anew.
+    CameraFlow m_flow;
     // Last: it stops its threads first.
     std::unique_ptr<PhotoCamera> m_camera;
 };

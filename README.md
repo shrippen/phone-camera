@@ -54,6 +54,7 @@ Android: API 28 or later (tried on Android 13), and in the manifest
 | File | Its one task |
 |---|---|
 | `live_camera.h` | The camera of a page (above). |
+| `camera_flow.h` | Asks, opens, lets go and starts anew, for `LiveCamera` and for an app's camera of its own kind. |
 | `photo_camera.h` | Pictures and photos of the main back camera; one file per kind (`_android`, `_qt`). |
 | `camera_stream.h` | Android: any camera with a request of the app's own (exposure, zoom, tone curve). |
 | `camera_thread.h` | Hands orders to the system one after the other, so no page waits. |

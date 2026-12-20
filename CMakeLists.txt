@@ -14,7 +14,7 @@ qt_add_qml_module(phone_camera
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/PhoneCamera
     VERSION 1.0
     STATIC
-    SOURCES src/live_camera.h src/live_camera.cpp src/photo_camera.h src/camera_app.h
+    SOURCES src/live_camera.h src/live_camera.cpp src/camera_flow.h src/camera_flow.cpp src/photo_camera.h src/camera_app.h
         src/camera_hold.h src/permission.h src/permission.cpp src/question_turn.h src/picture_turn.h
         src/picture_limit.h src/picture_size.h src/screen.h src/sensor_light.h)
 target_include_directories(phone_camera PUBLIC src)
@@ -42,6 +42,8 @@ function(camera_test name)
     add_custom_command(TARGET ${name} POST_BUILD COMMAND ${name})
 endfunction()
 
+camera_test(camera_flow_test)                           # and how it is opened, let go and started anew
+target_link_libraries(camera_flow_test PRIVATE phone_camera)
 camera_test(camera_hold_test)                           # when the camera runs
 camera_test(camera_thread_test)                         # orders to it hold nobody up
 camera_test(lent_picture_test src/lent_picture.cpp)     # its pictures are shown without a copy
